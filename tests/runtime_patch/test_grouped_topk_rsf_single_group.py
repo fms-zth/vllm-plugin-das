@@ -4,7 +4,7 @@
 
 Kimi-Linear uses the degenerate single-group configuration
 (``num_expert_group=1``, ``topk_group=1``, ``routed_scaling_factor=2.446``).
-On the DCU builds we tested the fused gate returns renormalized but
+On the HCU builds we tested the fused gate returns renormalized but
 **unscaled** routing weights for that configuration, while
 ``num_expert_group > 1`` scales them correctly.  The router therefore has to
 apply the scale itself for the single-group case and must not rely on the
@@ -23,7 +23,7 @@ from vllm_hcu.model_executor.layers.fused_moe.router_runtime import (
 
 
 def _install_fake_lightop(monkeypatch, calls, weights, ids):
-    """Install a LightOp stub that reproduces the observed DCU behaviour."""
+    """Install a LightOp stub that reproduces the observed HCU behaviour."""
 
     def moe_fused_gate(
         logits,
@@ -44,7 +44,7 @@ def _install_fake_lightop(monkeypatch, calls, weights, ids):
             }
         )
         if num_expert_group == 1:
-            # Observed DCU behaviour: the argument is silently ignored.
+            # Observed HCU behaviour: the argument is silently ignored.
             return weights.clone(), ids.clone()
         return weights.clone() * routed_scaling_factor, ids.clone()
 
